@@ -2,6 +2,7 @@ from django.urls import reverse
 from rest_framework import serializers
 
 from api.orders.models import Order
+from api.vendors.models import Vendor
 
 from .models import PaymentAccount, PaymentSubmission
 from .validators import validate_screenshot
@@ -22,6 +23,7 @@ class PaymentAccountSerializer(serializers.ModelSerializer):
         model = PaymentAccount
         fields = [
             "id",
+            "vendor",
             "kind",
             "provider",
             "account_name",
@@ -31,7 +33,7 @@ class PaymentAccountSerializer(serializers.ModelSerializer):
             "is_active",
             "sort_order",
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "vendor"]
         extra_kwargs = {
             "branch": {"allow_null": True},
             "instructions": {"allow_null": True},
@@ -42,6 +44,19 @@ class PaymentAccountSerializer(serializers.ModelSerializer):
 
     def validate_instructions(self, value):
         return "" if value is None else value
+
+
+class AdminPaymentAccountSerializer(PaymentAccountSerializer):
+    """Platform admins manage GrottoMore's accounts and can fix any seller's."""
+
+    vendor = serializers.PrimaryKeyRelatedField(
+        queryset=Vendor.objects.all(), allow_null=True, required=False
+    )
+    vendor_name = serializers.CharField(source="vendor.name", read_only=True, default=None)
+
+    class Meta(PaymentAccountSerializer.Meta):
+        fields = PaymentAccountSerializer.Meta.fields + ["vendor_name"]
+        read_only_fields = ["id", "vendor_name"]
 
 
 class PaymentSubmissionSerializer(serializers.ModelSerializer):
@@ -123,6 +138,10 @@ class PaymentSubmissionCreateSerializer(serializers.Serializer):
         if not orders:
             raise serializers.ValidationError(
                 {"detail": "There are no orders awaiting payment for this checkout."}
+            )
+        if any(o.vendor_id != attrs["account"].vendor_id for o in orders):
+            raise serializers.ValidationError(
+                {"account": "Pay into one of this seller's own accounts."}
             )
         if _under_review(orders):
             raise serializers.ValidationError(
