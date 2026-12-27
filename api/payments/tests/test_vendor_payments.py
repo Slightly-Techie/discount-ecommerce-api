@@ -95,7 +95,7 @@ def test_seller_sees_and_edits_only_their_own_accounts(
     platform = payment_account_factory()
     api_client.force_authenticate(user=owner)
 
-    listed = api_client.get(reverse("payments:vendor-account-list")).data
+    listed = api_client.get(reverse("payments:vendor-account-list")).data["results"]
     assert [a["id"] for a in listed] == [str(seller_account.id)]
 
     for other in (theirs, platform):

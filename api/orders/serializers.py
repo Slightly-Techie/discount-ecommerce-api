@@ -156,7 +156,13 @@ class OrderSerializer(serializers.ModelSerializer):
         if not getattr(obj, "vendor_id", None):
             return None
         v = obj.vendor
-        return {"id": str(v.id), "name": v.name, "status": v.status}
+        return {
+            "id": str(v.id),
+            "name": v.name,
+            "status": v.status,
+            "phone": v.phone,
+            "whatsapp": v.whatsapp,
+        }
 
     class Meta:
         model = Order

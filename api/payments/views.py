@@ -107,7 +107,7 @@ class VendorPaymentAccountListCreateView(
 
     permission_classes = [permissions.IsAuthenticated, IsApprovedVendorAdmin]
     serializer_class = PaymentAccountSerializer
-    pagination_class = None
+    search_fields = ["provider", "account_name", "account_number"]
 
     def get_queryset(self):
         return PaymentAccount.objects.filter(vendor_id=self.request.user.vendor_id)
