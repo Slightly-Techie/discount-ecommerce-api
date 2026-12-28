@@ -101,10 +101,18 @@ def notify_vendor_status_change(vendor):
     return notifications
 
 
-def notify_admins_payment_submitted(submission):
-    """Tell every platform admin there's a payment to check against the statement."""
-    admins = list(get_platform_admins())
-    if not admins:
+def _payment_reviewers(submission):
+    """Who checks a payment: the seller it was paid to, or GrottoMore's admins."""
+    vendor = submission.account.vendor
+    if vendor is None:
+        return list(get_platform_admins())
+    return list(vendor.admins.filter(is_active=True))
+
+
+def notify_payment_submitted(submission):
+    """Tell whoever received the money that there's a payment to check."""
+    reviewers = _payment_reviewers(submission)
+    if not reviewers:
         return []
     shopper = submission.user
     name = f"{shopper.first_name} {shopper.last_name}".strip() or shopper.email
@@ -116,31 +124,55 @@ def notify_admins_payment_submitted(submission):
     notifications = Notification.objects.bulk_create(
         [
             Notification(
-                recipient=admin,
+                recipient=reviewer,
                 type=Notification.Type.PAYMENT_SUBMITTED,
                 title=title,
                 message=message,
+                vendor=submission.account.vendor,
             )
-            for admin in admins
+            for reviewer in reviewers
         ]
     )
-    send_email(title, message, [a.email for a in admins])
+    send_email(title, message, [r.email for r in reviewers])
     return notifications
+
+
+def notify_vendor_payment_accounts_changed(vendor, account, action, actor):
+    """Email a seller's owners whenever the accounts shoppers pay them into change.
+
+    A hijacked seller login could otherwise quietly send shoppers' money elsewhere.
+    """
+    owners = list(vendor.admins.filter(is_active=True))
+    if not owners:
+        return
+    who = actor.email if actor else "someone"
+    title = f"Your payment details on GrottoMore were {action}"
+    message = (
+        f"{who} {action} the account {account} for {vendor.name}. "
+        "Shoppers are shown these details when they pay you. "
+        "If you didn't expect this, contact GrottoMore straight away."
+    )
+    try:
+        send_email(title, message, [o.email for o in owners])
+    except Exception:
+        logger.exception("Could not email %s about a payment account change", vendor.pk)
 
 
 def notify_payment_reviewed(submission):
     """Tell the shopper their payment was confirmed, or rejected and why."""
     confirmed = submission.status == "confirmed"
     amount = f"GH₵ {submission.amount_expected:,.2f}"
+    vendor = submission.account.vendor
+    receiver = vendor.name if vendor else "We"
     if confirmed:
         notif_type = Notification.Type.PAYMENT_CONFIRMED
         title = "Payment confirmed"
-        message = f"We received your payment of {amount}. Your order is being prepared."
+        message = f"{receiver} received your payment of {amount}. Your order is being prepared."
     else:
         notif_type = Notification.Type.PAYMENT_REJECTED
-        title = "We couldn't confirm your payment"
+        title = "Your payment couldn't be confirmed"
         message = (
-            f"We couldn't match your payment of {amount} "
+            f"{receiver} couldn't match your payment of {amount} "
             f"(reference {submission.reference}). "
             f"Reason: {submission.rejection_reason} "
             "You can submit the details again from your order."

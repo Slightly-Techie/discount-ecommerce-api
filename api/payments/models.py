@@ -8,12 +8,24 @@ from .validators import screenshot_upload_to, validate_screenshot
 
 
 class PaymentAccount(BaseModel):
-    """A GrottoMore bank or mobile money account shoppers pay into."""
+    """A bank or mobile money account shoppers pay into.
+
+    With no vendor it is one of GrottoMore's own accounts (for orders of products
+    GrottoMore sells itself); with a vendor it belongs to that seller, who is paid
+    directly for their orders.
+    """
 
     class Kind(models.TextChoices):
         BANK = "bank", "Bank account"
         MOMO = "momo", "Mobile money"
 
+    vendor = models.ForeignKey(
+        "vendors.Vendor",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="payment_accounts",
+    )
     kind = models.CharField(max_length=10, choices=Kind.choices)
     provider = models.CharField(max_length=100, help_text="MoMo network or bank name")
     account_name = models.CharField(max_length=150)

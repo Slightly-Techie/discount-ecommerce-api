@@ -82,9 +82,25 @@ class ProductReviewSerializer(serializers.ModelSerializer):
 
 
 class ProductVendorSerializer(serializers.ModelSerializer):
+    """The seller's public store and contact details, shown with their products.
+
+    Payment accounts are deliberately not here: shoppers see them only on an
+    order they have placed.
+    """
+
     class Meta:
         model = Vendor
-        fields = ["id", "name", "slug"]
+        fields = [
+            "id",
+            "name",
+            "slug",
+            "logo",
+            "about",
+            "address",
+            "phone",
+            "whatsapp",
+            "business_email",
+        ]
         read_only_fields = fields
 
 

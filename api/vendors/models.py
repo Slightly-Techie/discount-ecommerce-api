@@ -20,6 +20,7 @@ class Vendor(BaseModel):
     # Optional business/contact fields
     business_email = models.EmailField(blank=True, null=True)
     phone = models.CharField(max_length=32, blank=True, null=True)
+    whatsapp = models.CharField(max_length=32, blank=True, null=True)
     address = models.CharField(max_length=512, blank=True, null=True)
     logo = models.ImageField(upload_to="vendor_logos/", blank=True, null=True)
     website = models.URLField(blank=True, null=True)

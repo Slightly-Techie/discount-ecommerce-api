@@ -7,13 +7,14 @@ from .models import PaymentAccount, PaymentSubmission
 class PaymentAccountAdmin(admin.ModelAdmin):
     list_display = (
         "provider",
+        "vendor",
         "account_name",
         "account_number",
         "kind",
         "is_active",
         "sort_order",
     )
-    list_filter = ("kind", "is_active")
+    list_filter = ("kind", "is_active", "vendor")
 
 
 @admin.register(PaymentSubmission)

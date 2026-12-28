@@ -123,6 +123,28 @@ class OrderSerializer(serializers.ModelSerializer):
     vendor = serializers.SerializerMethodField()
     user_email = serializers.EmailField(source="user.email", read_only=True)
     payment = serializers.SerializerMethodField()
+    payment_accounts = serializers.SerializerMethodField()
+
+    def get_payment_accounts(self, obj):
+        """Where to pay for this order, shown only to the shopper who placed it.
+
+        Sellers are paid directly, so these are the seller's own accounts; orders
+        for products GrottoMore sells itself use GrottoMore's accounts.
+        """
+        from api.payments.models import PaymentAccount
+        from api.payments.serializers import PaymentAccountSerializer
+
+        request = self.context.get("request")
+        if (
+            request is None
+            or obj.user_id != request.user.id
+            or obj.status != obj.Status.PENDING
+        ):
+            return []
+        accounts = PaymentAccount.objects.filter(
+            is_active=True, vendor_id=obj.vendor_id
+        )
+        return PaymentAccountSerializer(accounts, many=True).data
 
     def get_payment(self, obj):
         latest = obj.payment_submissions.order_by("-created_at").first()
@@ -134,7 +156,13 @@ class OrderSerializer(serializers.ModelSerializer):
         if not getattr(obj, "vendor_id", None):
             return None
         v = obj.vendor
-        return {"id": str(v.id), "name": v.name, "status": v.status}
+        return {
+            "id": str(v.id),
+            "name": v.name,
+            "status": v.status,
+            "phone": v.phone,
+            "whatsapp": v.whatsapp,
+        }
 
     class Meta:
         model = Order
@@ -156,6 +184,7 @@ class OrderSerializer(serializers.ModelSerializer):
             "items",
             "reviews",
             "payment",
+            "payment_accounts",
             "created_at",
             "updated_at",
         ]

@@ -26,7 +26,17 @@ def test_read_payload_includes_vendor(api_client, vendor_factory, product_factor
     without = product_factory(vendor=None)
 
     data = api_client.get(_detail(with_vendor)).data
-    assert data["vendor"] == {"id": str(vendor.id), "name": vendor.name, "slug": vendor.slug}
+    assert data["vendor"] == {
+        "id": str(vendor.id),
+        "name": vendor.name,
+        "slug": vendor.slug,
+        "logo": None,
+        "about": vendor.about,
+        "address": vendor.address,
+        "phone": vendor.phone,
+        "whatsapp": None,
+        "business_email": vendor.business_email,
+    }
     assert api_client.get(_detail(without)).data["vendor"] is None
 
 

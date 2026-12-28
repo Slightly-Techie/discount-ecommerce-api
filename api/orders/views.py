@@ -209,7 +209,7 @@ class CheckoutView(APIView):
             # - If multiple orders were created (multi-vendor cart), return {"orders": [...]}.
             serialized_orders = []
             for o in created_orders:
-                data = OrderSerializer(o).data
+                data = OrderSerializer(o, context={"request": request}).data
                 if shipping_warning:
                     data["shipping_warning"] = shipping_warning
                 serialized_orders.append(data)
