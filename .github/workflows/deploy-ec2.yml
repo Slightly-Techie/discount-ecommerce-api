@@ -32,6 +32,9 @@ jobs:
       BASE_OTP_SECRET: JBSWY3DPEHPK3PXP
       EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
       USE_S3: "False"
+      # Same 7-day minimum package age as the Dockerfile, so tests run against
+      # what production installs.
+      PIP_UPLOADED_PRIOR_TO: P7D
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -43,7 +46,9 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -r requirements.txt -r dev-requirements.txt
+        run: |
+          pip install "pip==26.3.1"
+          pip install -r requirements.txt -r dev-requirements.txt
 
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
