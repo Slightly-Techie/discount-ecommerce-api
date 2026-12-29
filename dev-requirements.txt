@@ -1,5 +1,5 @@
 # Development and testing dependencies
-pytest>=8.0
+pytest>=9.2.0
 pytest-django>=4.5
 pytest-factoryboy>=2.5
 factory-boy>=3.2
