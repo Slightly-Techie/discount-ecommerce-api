@@ -15,11 +15,6 @@ on:
 permissions:
   contents: read
 
-# Queue deploys instead of cancelling one halfway through a migration.
-concurrency:
-  group: production-deploy
-  cancel-in-progress: false
-
 jobs:
   test:
     name: Run tests
@@ -61,6 +56,13 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # Queue deploys instead of cancelling one halfway through a migration. Only
+    # this job is queued: pull request test runs used to share the queue, and
+    # GitHub keeps one waiting run per queue, so they cancelled each other and
+    # could cancel a waiting deploy.
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
 
     steps:
       - name: Check deploy secrets
