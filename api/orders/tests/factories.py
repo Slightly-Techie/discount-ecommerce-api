@@ -79,7 +79,7 @@ class CouponFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Coupon
 
-    code = factory.Faker("bothify", text="COUPON-####")
+    code = factory.Sequence(lambda n: f"COUPON-{n:04d}")
     discount_type = factory.fuzzy.FuzzyChoice(["fixed", "percent"])
     discount_value = factory.fuzzy.FuzzyDecimal(5, 50)
     usage_limit = factory.fuzzy.FuzzyInteger(1, 10)

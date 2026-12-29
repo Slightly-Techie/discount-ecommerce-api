@@ -1,34 +1,19 @@
 import factory
 import factory.fuzzy
+from django.utils.text import slugify
 
-from api.category.models import Category, Tag
+# Reuse the category app's factories: a second CategoryFactory would keep its
+# own sequence counter and hand out the same names as the first.
+from api.category.tests.factories import CategoryFactory
 from api.products.models import Product, ProductImage, ProductReview, ProductVariant
-
-
-class CategoryFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = Category
-
-    name = factory.Faker("word")
-    slug = factory.LazyAttribute(lambda o: o.name.lower())
-    description = factory.Faker("sentence")
-
-
-class TagFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = Tag
-
-    name = factory.Faker("word")
-    slug = factory.LazyAttribute(lambda o: o.name.lower())
-    description = factory.Faker("sentence")
 
 
 class ProductFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Product
 
-    name = factory.Faker("word")
-    slug = factory.LazyAttribute(lambda o: o.name.lower())
+    name = factory.Sequence(lambda n: f"Product {n}")
+    slug = factory.LazyAttribute(lambda o: slugify(o.name))
     description = factory.Faker("sentence")
     price = factory.fuzzy.FuzzyDecimal(10, 100)
     category = factory.SubFactory(CategoryFactory)
