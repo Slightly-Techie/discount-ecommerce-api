@@ -36,8 +36,66 @@ def test_read_payload_includes_vendor(api_client, vendor_factory, product_factor
         "phone": vendor.phone,
         "whatsapp": None,
         "business_email": vendor.business_email,
+        "payment_accounts": [],
     }
     assert api_client.get(_detail(without)).data["vendor"] is None
+
+
+@pytest.mark.django_db
+def test_detail_shows_sellers_active_payment_accounts(
+    api_client, vendor_factory, product_factory, payment_account_factory
+):
+    vendor = vendor_factory()
+    product = product_factory(vendor=vendor)
+    momo = payment_account_factory(vendor=vendor, provider="MTN MoMo", account_number="0241234567")
+    bank = payment_account_factory(
+        vendor=vendor,
+        kind="bank",
+        provider="GCB Bank",
+        account_number="1234567890",
+        branch="Osu",
+        instructions="Use your order number as the reference.",
+        sort_order=1,
+    )
+    payment_account_factory(vendor=vendor, is_active=False)
+    payment_account_factory(vendor=vendor_factory())
+    payment_account_factory(vendor=None)
+
+    accounts = api_client.get(_detail(product)).data["vendor"]["payment_accounts"]
+
+    assert accounts == [
+        {
+            "id": str(momo.id),
+            "kind": "momo",
+            "provider": "MTN MoMo",
+            "account_name": momo.account_name,
+            "account_number": "0241234567",
+            "branch": "",
+            "instructions": "",
+        },
+        {
+            "id": str(bank.id),
+            "kind": "bank",
+            "provider": "GCB Bank",
+            "account_name": bank.account_name,
+            "account_number": "1234567890",
+            "branch": "Osu",
+            "instructions": "Use your order number as the reference.",
+        },
+    ]
+
+
+@pytest.mark.django_db
+def test_list_leaves_payment_accounts_out(
+    api_client, list_url, vendor_factory, product_factory, payment_account_factory
+):
+    vendor = vendor_factory()
+    product_factory(vendor=vendor)
+    payment_account_factory(vendor=vendor)
+
+    rows = api_client.get(list_url).data["results"]
+
+    assert rows[0]["vendor"]["payment_accounts"] == []
 
 
 @pytest.mark.django_db

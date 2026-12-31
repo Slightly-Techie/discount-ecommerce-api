@@ -175,7 +175,7 @@ def test_public_account_list_hides_seller_accounts(
     assert [a["id"] for a in response.data] == [str(platform.id)]
 
 
-def test_product_shows_seller_contact_but_not_payment_details(
+def test_product_shows_seller_contact_and_payment_details(
     api_client, seller, seller_account, product_factory
 ):
     vendor, _ = seller
@@ -189,7 +189,8 @@ def test_product_shows_seller_contact_but_not_payment_details(
     shown = response.data["vendor"]
     assert shown["phone"] == vendor.phone
     assert shown["whatsapp"] == "+233501112222"
-    assert seller_account.account_number not in str(response.data)
+    numbers = [a["account_number"] for a in shown["payment_accounts"]]
+    assert numbers == [seller_account.account_number]
 
 
 def test_order_shows_seller_accounts_to_its_shopper_only(

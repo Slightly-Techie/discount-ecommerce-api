@@ -81,12 +81,33 @@ class ProductReviewSerializer(serializers.ModelSerializer):
         ]
 
 
-class ProductVendorSerializer(serializers.ModelSerializer):
-    """The seller's public store and contact details, shown with their products.
+class ProductPaymentAccountSerializer(serializers.Serializer):
+    """Where a shopper can pay the seller: the public fields of a PaymentAccount."""
 
-    Payment accounts are deliberately not here: shoppers see them only on an
-    order they have placed.
-    """
+    id = serializers.UUIDField(read_only=True)
+    kind = serializers.CharField(read_only=True)
+    provider = serializers.CharField(read_only=True)
+    account_name = serializers.CharField(read_only=True)
+    account_number = serializers.CharField(read_only=True)
+    branch = serializers.CharField(read_only=True)
+    instructions = serializers.CharField(read_only=True)
+
+
+class ProductVendorSerializer(serializers.ModelSerializer):
+    """The seller's public store, contact and payment details, shown with their products."""
+
+    payment_accounts = serializers.SerializerMethodField()
+
+    def get_payment_accounts(self, obj):
+        """The seller's active payment accounts, on the product detail page only.
+
+        Product lists, carts and orders also nest this serializer; leaving the
+        accounts out there avoids a query per product.
+        """
+        if not self.context.get("include_payment_accounts"):
+            return []
+        accounts = obj.payment_accounts.filter(is_active=True)
+        return ProductPaymentAccountSerializer(accounts, many=True).data
 
     class Meta:
         model = Vendor
@@ -100,6 +121,7 @@ class ProductVendorSerializer(serializers.ModelSerializer):
             "phone",
             "whatsapp",
             "business_email",
+            "payment_accounts",
         ]
         read_only_fields = fields
 

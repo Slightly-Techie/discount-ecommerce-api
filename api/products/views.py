@@ -132,6 +132,12 @@ class ProductRetrieveView(generics.RetrieveUpdateDestroyAPIView):
             return ProductCreateSerializer
         return ProductReadSerializer
 
+    def get_serializer_context(self):
+        # The product page shows where to pay the seller (see ProductVendorSerializer).
+        context = super().get_serializer_context()
+        context["include_payment_accounts"] = True
+        return context
+
     def get_permissions(self):
         if self.request.method in ["PUT", "PATCH", "DELETE"]:
             return [permissions.IsAuthenticated(), IsAdminManagerOrApprovedVendorAdmin()]
