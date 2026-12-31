@@ -34,8 +34,9 @@ from .serializers import (
 class PublicPaymentAccountListView(generics.ListAPIView):
     """GrottoMore's own active accounts (unpaginated).
 
-    Sellers' accounts are never listed publicly: a shopper sees them only on an
-    order they placed (see OrderSerializer.payment_accounts).
+    Sellers' accounts are not listed here: shoppers see them on the seller's
+    product pages (ProductVendorSerializer) and on their own pending orders
+    (OrderSerializer.payment_accounts).
     """
 
     permission_classes = [permissions.AllowAny]
